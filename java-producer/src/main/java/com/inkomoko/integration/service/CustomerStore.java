@@ -57,6 +57,7 @@ public class CustomerStore {
 
   private static List<Customer> seedCustomers() {
     List<Customer> list = new ArrayList<>();
+    list.add(new Customer("CUST-1000", "KWIZERA Emmanuel", "emmizokwizera@gmail.com", "RW", Instant.now().toString()));
     list.add(new Customer("CUST-1001", "Aline Uwimana", "aline.uwimana@example.com", "RW", Instant.now().toString()));
     list.add(new Customer("CUST-1002", "Eric Niyonzima", "eric.niyonzima@example.com", "RW", Instant.now().toString()));
     list.add(new Customer("CUST-1003", "Grace Mukamana", "grace.mukamana@example.com", "RW", Instant.now().toString()));

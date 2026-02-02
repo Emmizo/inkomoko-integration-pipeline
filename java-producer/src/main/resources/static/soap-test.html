@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOAP AddCustomer Test Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.secondary {
+            background-color: #2196F3;
+        }
+        button.secondary:hover {
+            background-color: #0b7dda;
+        }
+        #response {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            color: #4CAF50;
+        }
+        .error {
+            color: #f44336;
+        }
+        .info {
+            color: #2196F3;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SOAP AddCustomer Test Client</h1>
+        
+        <div class="info">
+            <strong>Endpoint:</strong> <code>POST http://localhost:8081/ws</code><br>
+            <strong>WSDL:</strong> <a href="/ws/customers.wsdl" target="_blank">/ws/customers.wsdl</a>
+        </div>
+
+        <form id="soapForm">
+            <div class="form-group">
+                <label for="fullName">Full Name *</label>
+                <input type="text" id="fullName" name="fullName" value="John Doe" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" name="email" value="john.doe@example.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="country">Country *</label>
+                <input type="text" id="country" name="country" value="RW" required>
+            </div>
+            
+            <button type="submit">Send SOAP Request</button>
+            <button type="button" class="secondary" onclick="loadWSDL()">View WSDL</button>
+        </form>
+
+        <div id="response"></div>
+    </div>
+
+    <script>
+        document.getElementById('soapForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const country = document.getElementById('country').value;
+            
+            const soapEnvelope = `<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:tns="http://inkomoko.com/integration/soap">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <tns:AddCustomerRequest>
+      <tns:fullName>${escapeXml(fullName)}</tns:fullName>
+      <tns:email>${escapeXml(email)}</tns:email>
+      <tns:country>${escapeXml(country)}</tns:country>
+    </tns:AddCustomerRequest>
+  </soapenv:Body>
+</soapenv:Envelope>`;
+
+            const responseDiv = document.getElementById('response');
+            responseDiv.textContent = 'Sending request...\n\nRequest XML:\n' + soapEnvelope;
+            responseDiv.className = 'info';
+
+            try {
+                const response = await fetch('/ws', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/xml; charset=utf-8',
+                        'SOAPAction': 'AddCustomer',
+                    },
+                    body: soapEnvelope
+                });
+
+                const responseText = await response.text();
+                
+                if (response.ok) {
+                    responseDiv.textContent = `Status: ${response.status} OK\n\n${formatXml(responseText)}`;
+                    responseDiv.className = 'success';
+                } else {
+                    responseDiv.textContent = `Status: ${response.status}\n\n${formatXml(responseText)}`;
+                    responseDiv.className = 'error';
+                }
+            } catch (error) {
+                responseDiv.textContent = `Error: ${error.message}\n\nMake sure the Spring Boot app is running on port 8081.`;
+                responseDiv.className = 'error';
+            }
+        });
+
+        function loadWSDL() {
+            window.open('http://localhost:8081/ws/customers.wsdl', '_blank');
+        }
+
+        function escapeXml(text) {
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&apos;');
+        }
+
+        function formatXml(xml) {
+            let formatted = '';
+            let indent = '';
+            const tab = '  ';
+            xml.split(/>\s*</).forEach(function(node) {
+                if (node.match(/^\/\w/)) indent = indent.substring(tab.length);
+                formatted += indent + '<' + node + '>\r\n';
+                if (node.match(/^<?\w[^>]*[^\/]$/) && !node.startsWith('input')) indent += tab;
+            });
+            return formatted.substring(1, formatted.length - 3);
+        }
+    </script>
+</body>
+</html>

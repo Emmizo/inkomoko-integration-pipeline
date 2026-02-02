@@ -15,6 +15,11 @@ Many integration scenarios need to synchronize data from multiple upstream syste
 
 ## Architecture
 
+### High-level diagram
+
+- **Image (for GitHub viewers)**: `docs/architecture-diagram.png`
+- **Text (for quick scan / terminals)**: ASCII diagram below.
+
 ### ASCII architecture diagram
 
 ```
@@ -142,6 +147,17 @@ The app exposes:
 - `POST http://localhost:8081/customers`
 - `GET http://localhost:8081/products`
 
+### 2b) OpenAPI / Swagger UI for REST APIs
+
+To explore and test the REST mock APIs (`/customers`, `/products`) via a browser:
+
+- **Swagger UI**: `http://localhost:8081/swagger-ui.html`
+- **Raw OpenAPI JSON**: `http://localhost:8081/v3/api-docs`
+
+From Swagger UI you can:
+- Inspect the request/response schemas generated from the Spring MVC controllers.
+- Execute `GET /customers`, `POST /customers`, and `GET /products` without using `curl`.
+
 ### SOAP (AddCustomer)
 
 The assignment mentions a CRM SOAP call **AddCustomer**. This project implements it with Spring-WS.
@@ -149,6 +165,11 @@ The assignment mentions a CRM SOAP call **AddCustomer**. This project implements
 - **SOAP endpoint**: `POST http://localhost:8081/ws`
 - **WSDL**: `GET http://localhost:8081/ws/customers.wsdl`
 - **Namespace**: `http://inkomoko.com/integration/soap`
+
+**Note**: Swagger UI only supports REST APIs. For SOAP testing, use:
+- **HTML test client**: `http://localhost:8081/soap-test.html` (browser-based form)
+- **curl** (command line, see below)
+- **SoapUI** or **Postman** (import WSDL from `/ws/customers.wsdl`)
 
 1) Fetch the WSDL (quick check):
 
@@ -181,13 +202,7 @@ Expected:
 
 ### Sample payloads
 
-Create a customer (example):
-
-```bash
-curl -s -X POST "http://localhost:8081/customers" \
-  -H "Content-Type: application/json" \
-  -d '{"fullName":"Emmanuel Kwizera","email":"emmizokwizera@gmail.com","country":"RW"}'
-```
+Create a customer via **Swagger UI**: open `http://localhost:8081/swagger-ui.html`, use **POST /customers** with a JSON body (e.g. `fullName`, `email`, `country`).
 
 It also runs scheduled producers that fetch the mock APIs and publish JSON messages to RabbitMQ queues:
 
@@ -217,6 +232,35 @@ Optional: forward to an HTTP endpoint instead (mock your own service):
 export ANALYTICS_ENDPOINT="http://localhost:9090/analytics/data"
 ./.venv/bin/python consumer.py
 ```
+
+### 3b) Python Consumer REST API (Swagger UI)
+
+The Python consumer exposes a REST API with Swagger UI to inspect its state:
+
+- **Swagger UI**: `http://localhost:5001/swagger-ui/` (default port 5001)
+- **Root**: `http://localhost:5001/` (redirects to Swagger UI)
+- **API Port**: Configure via `export API_PORT=5001` (default: 5001, changed from 5000 to avoid macOS AirPlay conflicts)
+
+Available endpoints:
+- `GET /consumer/status` - Consumer health and connection status
+- `GET /consumer/latest-merged` - Latest merged payload (customer + inventory)
+- `GET /consumer/customer-snapshot` - Latest customer snapshot from queue
+- `GET /consumer/inventory-snapshot` - Latest inventory snapshot from queue
+- `GET /consumer/idempotency-info` - Idempotency cache size and TTL (for testing idempotency)
+
+**X-Fields (optional):** In Swagger UI you can use the **X-Fields** header to request only specific fields (smaller response). Examples:
+- For **GET /consumer/status**: `connected,hasCustomerData,hasInventoryData,idempotencyCacheSize`
+- For **GET /consumer/latest-merged**: `customerData,inventoryData,idempotencyKey,mergedAt`
+
+**Note**: Install Flask dependencies first:
+```bash
+cd python-consumer
+source .venv/bin/activate
+./.venv/bin/python -m pip install flask flask-restx
+./.venv/bin/python consumer.py
+```
+
+Then open `http://localhost:5001/swagger-ui/` in your browser to explore and test the API.
 
 ### Sample output (successful integration)
 
@@ -267,6 +311,12 @@ This section lists the concrete deliverables implemented in this repository (mat
 
 Use this as a practical acceptance test you can run locally.
 
+**Testing REST APIs:** Use **Swagger UI** only (curl not required):
+- **Java REST APIs**: `http://localhost:8081/swagger-ui.html` — test `GET /customers`, `POST /customers`, `GET /products`
+- **Python consumer API**: `http://localhost:5001/swagger-ui/` — test `GET /consumer/status`, `GET /consumer/latest-merged`, etc.
+
+curl is only used for **SOAP** (AddCustomer), where Swagger does not apply.
+
 ### A) Verify Spring Boot mock APIs (Task 1)
 
 1) Start the Java app (port `8081`):
@@ -276,15 +326,10 @@ cd java-producer
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
 ```
 
-2) Verify endpoints return valid JSON:
+2) Test REST endpoints via **Swagger UI** (recommended):
 
-```bash
-curl -s http://localhost:8081/customers | jq
-curl -s http://localhost:8081/products | jq
-curl -s -X POST "http://localhost:8081/customers" \
-  -H "Content-Type: application/json" \
-  -d '{"fullName":"Test User","email":"test.user@example.com","country":"RW"}' | jq
-```
+- Open `http://localhost:8081/swagger-ui.html` in your browser.
+- Try **GET /customers**, **GET /products**, and **POST /customers** from the UI.
 
 Expected:
 - `customers` returns an array
@@ -381,15 +426,15 @@ This section maps the official evaluation criteria to what is implemented in the
   - Java producers (`CustomerProducerService`, `InventoryProducerService`) call the mock CRM/Inventory APIs and publish JSON messages to RabbitMQ queues `customer_data` and `inventory_data`.
   - Python consumer (`IntegrationConsumer`) reads from both queues, stores the latest snapshots, merges them, enforces idempotency, and forwards to the analytics sink.
 - **How to verify**
-  - Run these commands:
+  - Run these steps:
     ```bash
     # 1) Start Java producers + mock APIs (port 8081)
     cd java-producer
     mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
 
-    # 2) In another terminal, verify mock APIs
-    curl -s http://localhost:8081/customers | jq
-    curl -s http://localhost:8081/products | jq
+    # 2) Verify mock APIs via Swagger UI (no curl needed)
+    open "http://localhost:8081/swagger-ui.html"
+    # Try GET /customers, GET /products, POST /customers in the browser
 
     # 3) Open RabbitMQ UI (queues + message rates)
     open "http://localhost:15672"
@@ -400,6 +445,7 @@ This section maps the official evaluation criteria to what is implemented in the
     source .venv/bin/activate
     ./.venv/bin/python -m pip install -r requirements.txt
     ./.venv/bin/python consumer.py
+    # Then open http://localhost:5001/swagger-ui/ to test consumer API
     ```
   - Expected:
     - Java terminal prints “Published customer snapshot …” and “Published inventory snapshot …”.
@@ -409,7 +455,7 @@ This section maps the official evaluation criteria to what is implemented in the
       - `Forwarded merged payload key=...`
     - In RabbitMQ UI, queues `customer_data` and `inventory_data` exist and “Messages Ready” stays near `0` while message rates show traffic.
 
-### Data transformation and merging logic (20%)
+### Data transformation and merging logic 
 
 - **What is implemented**
   - The consumer builds a merged JSON payload:
@@ -436,7 +482,7 @@ This section maps the official evaluation criteria to what is implemented in the
     - `idempotencyKey`
     - `mergedAt`
 
-### Scalability, async processing, retries (20%)
+### Scalability, async processing, retries 
 
 - **What is implemented**
   - Asynchronous processing:
@@ -498,7 +544,7 @@ This section maps the official evaluation criteria to what is implemented in the
     - Use the commands in **How to run locally** and **Step-by-step verification** to drive the system.
     - Open key classes in your IDE (`CustomerProducerService`, `IntegrationConsumer`, `CustomerSoapEndpoint`) to see the Javadoc/docstrings that match the documented behavior.
 
-### Testing & reliability coverage (10%)
+### Testing & reliability coverage
 
 - **What is implemented**
   - CI pipeline (`.github/workflows/ci.yml`) that:
@@ -540,13 +586,9 @@ This section maps the official evaluation criteria to what is implemented in the
   - **Logging**:
     - Structured logs from both Java and Python for producers, consumers, retries, and analytics calls.
 - **How to verify**
-  - **Idempotency/cache (log evidence)**
-    ```bash
-    # With everything running, keep the consumer terminal open
-    # Look for repeated lines like:
-    #   Forwarded merged payload key=...
-    #   Idempotency hit; skipping send key=...
-    ```
+  - **Idempotency/cache (Swagger + logs)**
+    - In Swagger UI (`http://localhost:5001/swagger-ui/`), call **GET /consumer/idempotency-info** to see `idempotencyCacheSize` and TTL. Call again after more messages; cache size increases when new merged payloads are sent.
+    - In the consumer terminal, look for: `Forwarded merged payload key=...` and `Idempotency hit; skipping send key=...` when the same payload is processed twice.
   - **Configuration-driven behavior**
     ```bash
     # Edit scheduler frequency
@@ -590,6 +632,19 @@ As the number of integrated systems grows, these are typical evolutions:
 
 ## Retry, idempotency, reliability
 
+### Idempotency (Python consumer) and how to test it
+
+The consumer computes a **hash-based idempotency key** (SHA-256 over canonical JSON, sorted keys) and keeps an in-memory TTL cache of sent keys. If the same merged payload is processed again (e.g. duplicate message or retry), it logs **"Idempotency hit; skipping send"** and does not forward again.
+
+**How to test idempotency and cache:**
+
+1. Start Java producer, RabbitMQ, and Python consumer.
+2. In Swagger UI (`http://localhost:5001/swagger-ui/`), call **GET /consumer/idempotency-info**. Note `idempotencyCacheSize`.
+3. Let the consumer process messages for a while (watch logs: "Forwarded merged payload key=...").
+4. Call **GET /consumer/idempotency-info** again: `idempotencyCacheSize` should have increased.
+5. When the same customer+inventory pair is processed again (e.g. scheduler sends same snapshot), consumer logs **"Idempotency hit; skipping send"** and cache size stays the same (key already in cache).
+6. Optional: use **GET /consumer/status** with **X-Fields**: `connected,hasCustomerData,idempotencyCacheSize` to get a smaller response.
+
 ### Retry (Java producers)
 
 The producer fetch-and-publish methods are annotated with Spring Retry (`@Retryable`) to handle transient failures:
@@ -598,15 +653,6 @@ The producer fetch-and-publish methods are annotated with Spring Retry (`@Retrya
 - Broker connectivity issues
 
 Backoff is configurable in `application.yml`.
-
-### Idempotency (Python consumer)
-
-The consumer computes a **hash-based idempotency key**:
-
-- Canonical JSON serialization (sorted keys)
-- SHA-256 hash
-
-The consumer keeps an in-memory TTL cache of sent keys to prevent duplicate forwarding in common retry/restart scenarios.
 
 ### Delivery semantics
 

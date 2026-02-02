@@ -350,5 +350,19 @@ class IntegrationConsumer:
 
 
 if __name__ == "__main__":
-    IntegrationConsumer().run()
+    consumer = IntegrationConsumer()
+    
+    # Start Flask API server in a background thread
+    try:
+        from api import set_consumer, run_api_server
+        set_consumer(consumer)
+        api_port = int(os.getenv("API_PORT", "5001"))
+        api_thread = threading.Thread(target=run_api_server, args=(api_port,), daemon=True)
+        api_thread.start()
+        log.info("Flask API server starting on port %s (Swagger UI: http://localhost:%s/swagger-ui/)", api_port, api_port)
+    except ImportError:
+        log.warning("Flask not available; API server not started. Install: pip install flask flask-restx")
+    
+    # Run the RabbitMQ consumer (blocking)
+    consumer.run()
 
