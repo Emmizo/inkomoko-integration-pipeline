@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions
+    xmlns="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:tns="http://inkomoko.com/integration/soap"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="http://inkomoko.com/integration/soap"
+    name="CustomerService">
+
+  <types>
+    <xsd:schema targetNamespace="http://inkomoko.com/integration/soap" elementFormDefault="qualified">
+      <xsd:element name="AddCustomerRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="fullName" type="xsd:string"/>
+            <xsd:element name="email" type="xsd:string"/>
+            <xsd:element name="country" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="AddCustomerResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="customerId" type="xsd:string"/>
+            <xsd:element name="fullName" type="xsd:string"/>
+            <xsd:element name="email" type="xsd:string"/>
+            <xsd:element name="country" type="xsd:string"/>
+            <xsd:element name="createdAt" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+
+  <message name="AddCustomerRequestMessage">
+    <part name="parameters" element="tns:AddCustomerRequest"/>
+  </message>
+
+  <message name="AddCustomerResponseMessage">
+    <part name="parameters" element="tns:AddCustomerResponse"/>
+  </message>
+
+  <portType name="CustomerPort">
+    <operation name="AddCustomer">
+      <input message="tns:AddCustomerRequestMessage"/>
+      <output message="tns:AddCustomerResponseMessage"/>
+    </operation>
+  </portType>
+
+  <binding name="CustomerPortSoap11" type="tns:CustomerPort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="AddCustomer">
+      <soap:operation soapAction="AddCustomer"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+  </binding>
+
+  <service name="CustomerService">
+    <port name="CustomerPortSoap11Port" binding="tns:CustomerPortSoap11">
+      <soap:address location="http://localhost:8081/ws"/>
+    </port>
+  </service>
+
+</definitions>
+

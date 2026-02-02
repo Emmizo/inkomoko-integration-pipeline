@@ -1,0 +1,12 @@
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/IntegrationApplication.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/config/RabbitMQConfig.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/controller/MockCrmController.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/controller/MockInventoryController.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/scheduler/ProducerScheduler.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/service/CustomerProducerService.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/service/CustomerStore.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/service/InventoryProducerService.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/soap/AddCustomerRequest.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/soap/AddCustomerResponse.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/soap/CustomerSoapEndpoint.java
+/Users/kwizera/sites/assessment/inkomoko-integration-pipeline/java-producer/src/main/java/com/inkomoko/integration/soap/SoapWebServiceConfig.java

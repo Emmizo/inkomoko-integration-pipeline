@@ -1,0 +1,44 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: inkomoko-integration-pipeline-producer
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+integration:
+  crm:
+    base-url: http://localhost:${server.port}
+  inventory:
+    base-url: http://localhost:${server.port}
+
+  scheduler:
+    enabled: true
+    initial-delay-ms: 2000
+    customers:
+      fixed-delay-ms: 7000
+    inventory:
+      fixed-delay-ms: 9000
+
+  retry:
+    max-attempts: 4
+    backoff:
+      delay-ms: 500
+      multiplier: 2.0
+      max-delay-ms: 5000
+
+logging:
+  level:
+    root: INFO
+    "[com.inkomoko.integration]": INFO
+
