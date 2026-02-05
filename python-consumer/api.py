@@ -28,6 +28,8 @@ def set_consumer(consumer: Any) -> None:
 
 
 app = Flask(__name__)
+# Show all endpoints for each tag expanded by default in Swagger UI
+app.config["SWAGGER_UI_DOC_EXPANSION"] = "list"
 api = Api(
     app,
     version="1.0",
@@ -158,7 +160,20 @@ class CustomerSnapshot(Resource):
         if store.latest_customer_snapshot is None:
             return {"error": "No customer snapshot available"}, 404
 
-        return store.latest_customer_snapshot
+        snapshot = store.latest_customer_snapshot
+        # Return customers ordered by most recent first (descending createdAt)
+        if isinstance(snapshot, dict) and isinstance(snapshot.get("customers"), list):
+            customers = snapshot["customers"]
+            sorted_customers = sorted(
+                customers,
+                key=lambda c: c.get("createdAt", "") or "",
+                reverse=True,
+            )
+            # avoid mutating the stored snapshot; shallow copy is enough here
+            snapshot = dict(snapshot)
+            snapshot["customers"] = sorted_customers
+
+        return snapshot
 
 
 @ns.route("/inventory-snapshot")

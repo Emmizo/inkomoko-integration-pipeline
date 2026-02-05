@@ -84,7 +84,7 @@ This implementation maps directly to the “Systems Integration Specialist” as
 
 - **Task 1 (Mock API setup)**:
   - REST mock endpoints implemented: `GET /customers`, `POST /customers`, `GET /products`
-  - SOAP “AddCustomer” is **optional** in the assignment; this solution provides a REST fallback and explains the trade-off below.
+  - SOAP `AddCustomer` is implemented via Spring-WS (`/ws` with WSDL at `/ws/customers.wsdl`); the assignment treats SOAP as optional, but this solution demonstrates both REST and SOAP for the CRM system.
 - **Task 2 (Java Producers)**:
   - Two producers fetch mock CRM/Inventory data and publish to RabbitMQ durable queues:
     - `customer_data`
@@ -121,9 +121,9 @@ This guide uses **port `8081`** for the Spring Boot app to avoid common conflict
 
 ### 1) Start RabbitMQ
 
-If you already have RabbitMQ locally running on `localhost:5672`, skip this section.
+If you already have RabbitMQ locally running on `localhost:5672` (for example via Homebrew, apt, or a native installer), you can **skip Docker entirely** and just reuse that instance.
 
-Using Docker:
+Using Docker (optional, easiest one-liner):
 
 ```bash
 docker run --rm -it \
@@ -137,7 +137,7 @@ docker run --rm -it \
 ### 2) Run the Java producer + mock APIs (Spring Boot)
 
 ```bash
-cd java-producer
+cd inkomoko-integration-pipeline/java-producer
 mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
 ```
 
@@ -164,8 +164,6 @@ The assignment mentions a CRM SOAP call **AddCustomer**. This project implements
 
 - **SOAP endpoint**: `POST http://localhost:8081/ws`
 - **WSDL**: `GET http://localhost:8081/ws/customers.wsdl`
-- **Namespace**: `http://inkomoko.com/integration/soap`
-
 **Note**: Swagger UI only supports REST APIs. For SOAP testing, use:
 - **HTML test client**: `http://localhost:8081/soap-test.html` (browser-based form)
 - **curl** (command line, see below)
@@ -184,7 +182,7 @@ curl -s -X POST "http://localhost:8081/ws" \
   -H "Content-Type: text/xml; charset=utf-8" \
   -d '<?xml version="1.0" encoding="UTF-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
-                  xmlns:tns="http://inkomoko.com/integration/soap">
+                  xmlns:tns="http://localhost/integration/soap">
   <soapenv:Header/>
   <soapenv:Body>
     <tns:AddCustomerRequest>
@@ -214,7 +212,7 @@ It also runs scheduled producers that fetch the mock APIs and publish JSON messa
 In a second terminal:
 
 ```bash
-cd python-consumer
+cd inkomoko-integration-pipeline/python-consumer
 python3 -m venv .venv
 source .venv/bin/activate
 ./.venv/bin/python -m pip install -r requirements.txt
@@ -351,7 +349,7 @@ curl -s -X POST "http://localhost:8081/ws" \
   -H "Content-Type: text/xml; charset=utf-8" \
   -d '<?xml version="1.0" encoding="UTF-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
-                  xmlns:tns="http://inkomoko.com/integration/soap">
+                  xmlns:tns="http://localhost/integration/soap">
   <soapenv:Header/>
   <soapenv:Body>
     <tns:AddCustomerRequest>
@@ -564,7 +562,7 @@ This section maps the official evaluation criteria to what is implemented in the
     mvn -f java-producer/pom.xml -DskipTests package
 
     # Python syntax check
-    python3 -m py_compile python-consumer/*.py
+    python3 -m py_compile python-consumer/*.py 
     ```
   - On GitHub:
     ```bash
@@ -576,7 +574,7 @@ This section maps the official evaluation criteria to what is implemented in the
     - Java: tests for envelope creation and RabbitTemplate interactions.
     - Python: tests for `idempotency_key`, `InMemoryStore.seen_recently`, and `_attempt_merge_and_forward`.
 
-### Bonus features (monitoring, caching, dynamic schema) (5%)
+### Bonus features (monitoring, caching, dynamic schema) 
 
 - **What is implemented**
   - **Caching / idempotency**:
@@ -678,6 +676,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) performs:
 - Python dependency install
 - Python syntax check via `py_compile`
 
+
 ## Testing approach (what to test and what to mock)
 
 For an assessment, the highest signal tests are typically:
@@ -695,7 +694,7 @@ This repository focuses on the runnable integration and documents the test strat
 
 ## Assumptions and trade-offs
 
-- **REST only**: SOAP is optional; this solution uses REST mock endpoints for clarity and local runnability.
+- **REST + SOAP**: The CRM is exposed via both REST (`/customers`) and a SOAP `AddCustomer` operation (`/ws`); the assignment allows falling back to REST only, but this implementation includes SOAP to show the full integration option.
 - **In-memory consumer storage**: “temporarily store” is implemented as an in-memory latest-snapshot store. In production, you may use Redis, a DB, or a streaming state store.
 - **Snapshot events**: The producer publishes snapshots to keep the demo understandable. For high-scale, prefer incremental events or chunked batches.
 - **No external analytics service required**: Default analytics sink is logging; HTTP POST is supported via environment variable.

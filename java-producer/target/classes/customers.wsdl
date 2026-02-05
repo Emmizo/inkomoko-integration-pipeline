@@ -2,13 +2,13 @@
 <definitions
     xmlns="http://schemas.xmlsoap.org/wsdl/"
     xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
-    xmlns:tns="http://inkomoko.com/integration/soap"
+    xmlns:tns="http://localhost/integration/soap"
     xmlns:xsd="http://www.w3.org/2001/XMLSchema"
-    targetNamespace="http://inkomoko.com/integration/soap"
+    targetNamespace="http://localhost/integration/soap"
     name="CustomerService">
 
   <types>
-    <xsd:schema targetNamespace="http://inkomoko.com/integration/soap" elementFormDefault="qualified">
+  <xsd:schema targetNamespace="http://localhost/integration/soap" elementFormDefault="qualified">
       <xsd:element name="AddCustomerRequest">
         <xsd:complexType>
           <xsd:sequence>

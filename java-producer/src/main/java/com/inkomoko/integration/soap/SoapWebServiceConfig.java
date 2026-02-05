@@ -24,8 +24,11 @@ public class SoapWebServiceConfig {
 
   /**
    * Namespace used for the SOAP service types.
+   *
+   * Note: this is a logical identifier only and does not need to resolve on the network.
+   * For local/docker environments we use a localhost-based URI to keep everything clearly "dev".
    */
-  public static final String NAMESPACE_URI = "http://inkomoko.com/integration/soap";
+  public static final String NAMESPACE_URI = "http://localhost/integration/soap";
 
   /**
    * Registers the Spring-WS {@link MessageDispatcherServlet} that routes SOAP requests to {@code @Endpoint} beans.
